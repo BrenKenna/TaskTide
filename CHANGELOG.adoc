@@ -20,6 +20,8 @@ https://github.com/BrenKenna/TaskTide/issues/96
 
 - Tidying up logging and messages, refining as the project develops.
 
+- Adds CD artifact verification where TaskTide is assembled, a docker container is built, then a provided Step under a provided Workflow is registered, tasks are imported into it, and the TaskTide-Engine API processes these tasks. See Issues-#87, and PR-#97,#98
+
 
 === [Test Cases]
 
