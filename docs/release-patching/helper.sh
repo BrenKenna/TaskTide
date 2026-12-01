@@ -231,15 +231,88 @@ DATE="2026-10-05"
 VERSION="v1.0.0"
 
 
+# Assemble TaskTide
+cd tasktide
+./gradlew assemble && \
+    ls -lht tasktide/build/distributions/tasktide-1.0.0.zip
+cd ../
+
+
 # Check sums and signs the local test zip
-cd docs/release-patching/
-cd $VERISION
+mkdir -p docs/release-patching/$VERSION/resources
+cp \
+    ./tasktide/tasktide/build/distributions/tasktide-1.0.0.zip \
+    ./docs/release-patching/$VERSION/
+
+mv \
+    ./tasktide/tasktide/build/resources/main/* \
+    ./docs/release-patching/$VERSION/resources/
+
+cd docs/release-patching/$VERSION/
 
 
 # Verify JAR
 unzip tasktide-1.0.0.zip && \
     cd tasktide-1.0.0
 ./bin/tasktide --help
+
+
+
+# Sanity check with simple examples
+./bin/tasktide \
+    manager \
+        --method "Add" \
+        --step-name "ShortRunningJobs" \
+        --workflow-name "Simple Examples" \
+        --target "STEP"
+
+./bin/tasktide \
+    manager \
+        --method "Add" \
+        --step-name "SleepJobs" \
+        --workflow-name "Simple Examples" \
+        --target "STEP"
+
+
+# Configure workload
+rm -f \
+    ./short-running-nested-tasks.txt && \
+    touch \
+        ./short-running-nested-tasks.txt
+
+for i in $( echo -e "2 4 6 8 10 12" )
+do
+    echo -e \
+        "ShortRunningJobs-$i|/usr/bin/time -v seq|$i,$i" \
+    >> ./short-running-nested-tasks.txt
+done
+
+./bin/tasktide \
+    manager \
+        --method "Import" \
+        --delimiter "|" \
+        --nested-delimiter "," \
+        --target "WORKITEM" \
+        --step-name "ShortRunningJobs" \
+        --target-file ./short-running-nested-tasks.txt
+
+
+# Verify that tasks are processable
+./bin/tasktide \
+    engine \
+        --target "WORKITEM" \
+        --step-name "ShortRunningJobs" \
+        --execution-policy "BATCH" \
+        --worker-pool-size "2" \
+        --worker-window-size "5" \
+        --item-task-threads "2" \
+        --result-set-size "5" \
+
+
+
+# Package resources
+cd ./config/
+tar -czvf ../../tasktide-resources.tar.gz ./*
 
 
 # Generate sha-256 sums
@@ -249,10 +322,17 @@ openssl dgst -sha256 * | \
     grep -v "SHA256" \
 > SHA256SUMS
 
+
+# Sign resources & zip
 gpg \
     --detach-sign \
     --output tasktide-1.0.0.zip.sig \
     tasktide-1.0.0.zip
+
+gpg \
+    --detach-sign \
+    --output tasktide-resources.tar.gz.sig \
+    tasktide-resources.tar.gz
 
 
 # Upload release docs
@@ -260,4 +340,144 @@ gh release \
     upload \
     $VERSION \
     *
+
+
+
+#################################################################
+#################################################################
+##
+## 4). JSON SerDe Handling
+##
+## Commit = https://github.com/BrenKenna/TaskTide/commit/274984d16f10853379afe5940ec328c03e7c36a3
+## PR = https://github.com/BrenKenna/TaskTide/pull/87
+## 
+#################################################################
+#################################################################
+
+
+# Initialize required variables
+REPO="https://github.com/BrenKenna/TaskTide.git"
+COMMIT="274984d16f10853379afe5940ec328c03e7c36a3"
+DATE="2026-12-01"
+VERSION="v1.1.0"
+
+
+# Assemble TaskTide
+cd tasktide
+./gradlew clean assemble
+
+ls -lht \
+    tasktide/build/distributions/tasktide-1.1.0.zip
+cd ../
+
+
+# Check sums and signs the local test zip
+mkdir -p \
+    docs/release-patching/$VERSION/resources
+cp \
+    ./tasktide/tasktide/build/distributions/tasktide-1.1.0.zip \
+    ./docs/release-patching/$VERSION/
+
+mv \
+    ./tasktide/tasktide/build/resources/main/* \
+    ./docs/release-patching/$VERSION/resources/
+
+cd docs/release-patching/$VERSION/
+
+
+# Verify JAR
+unzip tasktide-1.1.0.zip && \
+    cd tasktide-1.1.0
+
+./bin/tasktide \
+    --help
+
+
+
+# Sanity check with simple examples
+./bin/tasktide \
+    manager \
+        --method "Add" \
+        --step-name "ShortRunningJobs" \
+        --workflow-name "Simple Examples" \
+        --target "STEP"
+
+
+./bin/tasktide \
+    manager \
+        --method "Add" \
+        --step-name "SleepJobs" \
+        --workflow-name "Simple Examples" \
+        --target "STEP"
+
+
+
+# Configure workload
+rm -f \
+    ./short-running-nested-tasks.txt && \
+    touch \
+        ./short-running-nested-tasks.txt
+
+for i in $( echo -e "2 4 6 8 10 12" )
+do
+    echo -e \
+        "ShortRunningJobs-$i|seq|$i,$i" \
+    >> ./short-running-nested-tasks.txt
+done
+
+./bin/tasktide \
+    manager \
+        --method "Import" \
+        --delimiter "|" \
+        --nested-delimiter "," \
+        --target "WORKITEM" \
+        --step-name "ShortRunningJobs" \
+        --target-file ./short-running-nested-tasks.txt
+
+
+# Verify that tasks are processable
+./bin/tasktide \
+    engine \
+        --target "WORKITEM" \
+        --step-name "ShortRunningJobs" \
+        --execution-policy "BATCH" \
+        --worker-pool-size "2" \
+        --worker-window-size "5" \
+        --item-task-threads "2" \
+        --result-set-size "0"
+
+
+
+# Package resources
+cd ./config/
+tar -czvf ../tasktide-resources.tar.gz ./*
+
+
+# Generate sha-256 sums
+openssl dgst -sha256 * | \
+    cut -d \= -f 2,1 | \
+    sed -e 's/SHA2-256//g' -e 's/(//g' -e 's/)//g' -e 's/=//g' | \
+    grep -v "SHA256" \
+> SHA256SUMS
+
+
+# Sign resources & zip
+gpg \
+    --detach-sign \
+    --output tasktide-1.0.0.zip.sig \
+    tasktide-1.1.0.zip
+
+gpg \
+    --detach-sign \
+    --output tasktide-resources.tar.gz.sig \
+    tasktide-resources.tar.gz
+
+
+# Upload release docs
+gh release \
+    upload \
+    $VERSION \
+    *
+
+
 

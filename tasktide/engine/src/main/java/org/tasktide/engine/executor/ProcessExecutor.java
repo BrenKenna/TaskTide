@@ -42,8 +42,8 @@ import org.tasktide.engine.workerunit.container.WorkerUnitContainer;
 // For JavaDocs
 import org.tasktide.core.model.task.ItemTask;
 
+
 /**
- * 
  * Class responsible for spawning OS process for the command of {@link ItemTask}
  * 
  * @author bkenna
@@ -247,6 +247,7 @@ public class ProcessExecutor {
         // Handle exit code: perhaps log
         if ( result.getExitCode() == 0 ) {
             LOGGER.info("Successful execution of task:\t" + command);
+            this.clearProcessExecutor();
         }
         else {
             LOGGER.error("Error executing task:\t" + command);
@@ -323,7 +324,6 @@ public class ProcessExecutor {
     }
 
     
-    
     /**
      * Set whether to escape strings
      * 
@@ -331,5 +331,19 @@ public class ProcessExecutor {
      */
     public void setEscapeStrings(boolean escapeStrings) {
         this.escapeStrings = escapeStrings;
+    }
+    
+    
+    /**
+     * Clear process executor
+     * 
+     */
+    public void clearProcessExecutor() {
+        try {
+            Files.delete(this.logDir.getParent());
+        }
+        catch (IOException ex) {
+            LOGGER.error("Unable to delete log directory\n\n", ex);
+        }
     }
 }

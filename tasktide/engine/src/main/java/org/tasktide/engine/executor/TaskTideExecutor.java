@@ -42,7 +42,6 @@ public abstract class TaskTideExecutor<T extends TaskTideModel<T>> implements Ta
     // Attributes 
     protected final Logger LOGGER;
     protected static final AtomicInteger sharedCounter = new AtomicInteger(0);
-    protected final ProcessExecutor processExecutor;
     protected int processCount;
     protected final TaskTideEngineObserver<T> observer;
     
@@ -56,7 +55,6 @@ public abstract class TaskTideExecutor<T extends TaskTideModel<T>> implements Ta
     public TaskTideExecutor(TaskTideEngineObserver<T> observer, Logger LOGGER) {
         this.observer = observer;
         this.LOGGER = LOGGER;
-        this.processExecutor = new ProcessExecutor();
     }
     
     
@@ -169,7 +167,7 @@ public abstract class TaskTideExecutor<T extends TaskTideModel<T>> implements Ta
      */
     public void handleFailure(T task, Exception ex) {
         LOGGER.error(
-            "Exception while executing task '{}' on thread '{}':\t'{}'\n\n{}",
+            "Exception while executing task '{}' on thread '{}':\t'{}'\n\n",
             task.getId(), Thread.currentThread().getName(), ex.getMessage(), ex
         );
         if (ex instanceof InterruptedException) {
