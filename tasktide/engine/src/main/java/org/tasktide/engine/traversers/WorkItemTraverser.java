@@ -15,9 +15,8 @@
  */
 package org.tasktide.engine.traversers;
 
-import org.tasktide.engine.processingstrategy.WorkItemProcessingStrategy;
-import org.tasktide.engine.processingstrategy.ProcessingStrategy;
 import java.util.List;
+
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 
@@ -40,6 +39,10 @@ import org.tasktide.engine.workerunit.container.WorkerUnitModelType;
 
 import org.tasktide.engine.executor.ItemTaskExecutor;
 import org.tasktide.engine.executor.TaskTideExecutor;
+
+import org.tasktide.engine.processingstrategy.ProcessingStrategy;
+import org.tasktide.engine.processingstrategy.WorkItemProcessingStrategy;
+
 
 
 /**
@@ -143,10 +146,16 @@ public class WorkItemTraverser implements TaskTideWorkloadTraverser<WorkItem> {
         LOGGER.info("Traversing workload of size '{}' serially", workload.size());
         int skipped = 0, counter = 0;
         for ( WorkItem task : workload ) {
-            LOGGER.info("Processing element '{}' of '{}':\t'{}'", counter, workload.size(), task.getId());
+            LOGGER.info(
+                "Processing element '{}' of '{}':\t'{}'",
+                counter, workload.size(), task.getId()
+            );
             if ( !this.processElm(task) ) {
                 skipped++;
-                LOGGER.info("Error processing task '{}' of '{}':\t", counter, workload.size(), task.getId());
+                LOGGER.info(
+                    "Error processing task '{}' of '{}':\t'{}'",
+                    counter, workload.size(), task.getId()
+                );
             }
             LOGGER.info("Processing completed:\t'{}'", task.getId());
             counter++;
@@ -182,8 +191,9 @@ public class WorkItemTraverser implements TaskTideWorkloadTraverser<WorkItem> {
                 }
                 catch ( Exception ex ) {
                     LOGGER.error(
-                        "Error encountered during processing of task '{}', displaying stack trace\n\n'{}'",
+                        "Error encountered during processing of task '{}', displaying error message:\t'{}'\n\n",
                         task.getId(),
+                        ex.getMessage(),
                         ex
                     );
                     return false;

@@ -121,8 +121,8 @@ public class StreamHandler {
         
         catch (Exception ex) {
             LOGGER.error(
-                "Unable to determine stdout/stderr sizes, skipping check with below error:\n\n{}",
-                ex
+                "Unable to determine stdout/stderr sizes, skipping check with below error:\t{}\n\n",
+                ex.getMessage(), ex
             );
             return 0L;
         }

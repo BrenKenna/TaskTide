@@ -76,6 +76,7 @@ public class ItemTaskExecutor extends TaskTideExecutor<ItemTask> {
     public boolean executeTask(ItemTask task) throws IOException, InterruptedException {
         
         // Acknowledge task execution
+        ProcessExecutor processExecutor;
         TaskLogging taskLog;
         LOGGER.info(
             "Configuring task execution on thread '{}':\n'{}'",
@@ -100,6 +101,7 @@ public class ItemTaskExecutor extends TaskTideExecutor<ItemTask> {
         
         // Process task
         LOGGER.info("Commencing ProcessExectuor for task:\t'{}'", task.getId());
+        processExecutor = new ProcessExecutor();
         taskLog = processExecutor.execute(task.getTask(), task.getId(), envVars);
         task.setTaskLog(taskLog);
 
