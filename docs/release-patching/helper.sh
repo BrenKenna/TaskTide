@@ -348,7 +348,7 @@ gh release \
 ##
 ## 4). JSON SerDe Handling
 ##
-## Commit = 4bdf76f6faf91a32a572ff6fe20dc3428a03f75f
+## Commit = https://github.com/BrenKenna/TaskTide/commit/274984d16f10853379afe5940ec328c03e7c36a3
 ## PR = https://github.com/BrenKenna/TaskTide/pull/87
 ## 
 #################################################################
@@ -357,8 +357,8 @@ gh release \
 
 # Initialize required variables
 REPO="https://github.com/BrenKenna/TaskTide.git"
-COMMIT="4bdf76f6faf91a32a572ff6fe20dc3428a03f75f"
-DATE="2026-11-25"
+COMMIT="274984d16f10853379afe5940ec328c03e7c36a3"
+DATE="2026-12-01"
 VERSION="v1.1.0"
 
 
@@ -450,7 +450,7 @@ done
 
 # Package resources
 cd ./config/
-tar -czvf ../../tasktide-resources.tar.gz ./*
+tar -czvf ../tasktide-resources.tar.gz ./*
 
 
 # Generate sha-256 sums
@@ -465,7 +465,7 @@ openssl dgst -sha256 * | \
 gpg \
     --detach-sign \
     --output tasktide-1.0.0.zip.sig \
-    tasktide-1.0.0.zip
+    tasktide-1.1.0.zip
 
 gpg \
     --detach-sign \

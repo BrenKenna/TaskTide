@@ -14,6 +14,10 @@
 
 - Resolving various Yasson-JsonB stability issues merits version increment, all in CoreLib.
 
+- Resolves multi-threaded collision on ProcessExecutor from ItemTaskExecutor with PR-87
+
+https://github.com/BrenKenna/TaskTide/issues/96
+
 - Tidying up logging and messages, refining as the project develops.
 
 
@@ -41,6 +45,13 @@
 
 - TaskTideService and TaskTideRepository JSON serialization is explictly defined to metadata, and blocks hidden attribute leakages.
 
+
+=== [Engine Lib]
+
+- Resolves multi-threaded collision on ProcessExecutor from ItemTaskExecutor with PR-87
+
+
+https://github.com/BrenKenna/TaskTide/issues/96
 
 
 === [TaskTide Application]
