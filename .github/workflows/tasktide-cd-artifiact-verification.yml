@@ -1,0 +1,136 @@
+name: TaskTide-CD Artifiact Verification
+
+permissions:
+  contents: read
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+
+jobs:
+  TaskTide_Artifact_Verification:
+
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - name: Set up Java 25
+      uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+      with:
+        java-version: '25'
+        distribution: 'temurin'
+
+
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+
+
+    - name: Build TaskTide with Gradle
+      run: ./gradlew assemble
+      working-directory: tasktide
+
+
+    - name: Build Image
+      run: |
+
+        # Assemble active version
+        cd tasktide
+        mv tasktide/build/distributions/tasktide*.zip ../docker/tasktide.zip
+
+        # Build
+        cd ../docker
+        docker image build \
+          -t tasktide-artifact \
+          -f tasktide.Dockerfile \
+        .
+
+
+    - name: Provision couchDB Container
+      run: |
+      
+        # Clean up any stale containers
+        docker container prune -f
+        
+        
+        # Create reusable network for containers
+        docker network create \
+          tasktide-net
+
+        # Provision couchDB instance
+        docker container run --rm \
+          --name couchdb \
+          --network tasktide-net \
+          --detach \
+          -e COUCHDB_USER=admin \
+          -e COUCHDB_PASSWORD=password \
+          -p 5984:5984 \
+        couchdb:3.5
+    
+
+    - name: Register Workflow Step
+      run: |
+      
+        # Register task
+        docker container run \
+          --rm \
+          --network tasktide-net \
+          tasktide-artifact \
+            manager \
+              --method "Add" \
+              --step-name "ShortRunningJobs" \
+              --workflow-name "Simple Examples" \
+              --target "STEP"
+
+
+    - name: Register Workload
+      run: |
+
+        # Setup tasks
+        rm -f ./short-running-nested-tasks.txt && \
+        touch ./short-running-nested-tasks.txt
+        for i in $( echo -e "2 4 6 8 10 12" )
+        do
+          echo -e \
+            "ShortRunningJobs-$i|seq|$i,$i" \
+          >> ./short-running-nested-tasks.txt
+        done
+
+        # Import tasks
+        docker container run \
+          -v "./short-running-nested-tasks.txt:/tmp/short-running-nested-tasks.txt:ro" \
+          --rm \
+          --network tasktide-net \
+          tasktide-artifact \
+            manager \
+              --method "Import" \
+              --delimiter "|" \
+              --nested-delimiter "," \
+              --target "WORKITEM" \
+              --step-name "ShortRunningJobs" \
+              --target-file /tmp/short-running-nested-tasks.txt
+
+    - name: Run Workload
+      run: |
+
+        # Run workload
+        docker container run \
+          --network tasktide-net \
+          --rm \
+          tasktide-artifact \
+            engine \
+              --target "WORKITEM" \
+              --step-name "ShortRunningJobs" \
+              --execution-policy "BATCH" \
+              --worker-pool-size "2" \
+              --worker-window-size "5" \
+              --item-task-threads "2" \
+              --result-set-size "0"
+    
+    - name: Cleanup
+      if: always()
+      run: |
+        docker container stop couchdb 2>/dev/null || true
+        docker network rm tasktide-net 2>/dev/null || true

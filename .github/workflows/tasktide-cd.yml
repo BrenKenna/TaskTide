@@ -11,6 +11,12 @@ on:
 
 jobs:
 
+  # Functional verification of build artifact
+  artifactVerification:
+    uses: ./.github/workflows/tasktide-cd-artifiact-verification.yml
+    secrets: inherit
+
+
   # Publish docker image
   dockerHub:
     uses: ./.github/workflows/tasktide-cd-dockerHub-publish.yml
